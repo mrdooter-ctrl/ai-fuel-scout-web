@@ -207,15 +207,18 @@ const CATALOG = [
   "privacy": "public_only",
   "baseURL": "https://api.sambanova.ai/v1",
   "models": [
-   "Meta-Llama-3.3-70B-Instruct",
-   "DeepSeek-R1-Distill-Llama-70B"
+   "GLM-5.3",
+   "MiniMax-M3.1-Flash",
+   "gemma-4-31B-it",
+   "gpt-oss-120b"
   ],
   "requestCap": 1000,
   "tokenCap": null,
   "rpm": 10,
   "expiresInDays": null,
   "signUp": "https://cloud.sambanova.ai/apis",
-  "summary": "Large open models for research summaries and long step-by-step reasoning."
+  "summary": "Large open models for research summaries and long step-by-step reasoning.",
+  "browserTest": false
  },
  {
   "id": "cloudflare_workers_ai",
@@ -233,7 +236,8 @@ const CATALOG = [
   "rpm": 30,
   "expiresInDays": null,
   "signUp": "https://dash.cloudflare.com/sign-up/workers-and-pages",
-  "summary": "Free daily requests for text and images, included with a free Cloudflare account and no card."
+  "summary": "Free daily requests for text and images, included with a free Cloudflare account and no card.",
+  "browserTest": false
  },
  {
   "id": "github_models",
@@ -252,7 +256,8 @@ const CATALOG = [
   "rpm": 10,
   "expiresInDays": null,
   "signUp": "https://github.com/marketplace/models",
-  "summary": "Try several well-known models with the GitHub account you already have. Good for comparisons."
+  "summary": "Try several well-known models with the GitHub account you already have. Good for comparisons.",
+  "browserTest": false
  },
  {
   "id": "together_ai",
@@ -398,6 +403,7 @@ window.openClaim=function(id){
   <div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
   <div class="meta"><b>${esc(caps(o))}</b><br>Models: ${o.models.map(esc).join(", ")}<br>API base: ${esc(o.baseURL)}</div>
   <p>1. Open the official page and create your key. 2. Paste it here. 3. Test and save.</p>
+  ${o.browserTest===false?'<div class="status warn">This provider blocks browser key tests, so Test cannot verify here even with a good key. Save as unverified; verification happens when your assistant first uses the drop file.</div>':""}
   <a class="btn secondary" href="${esc(o.signUp)}" target="_blank" rel="noopener">Open official sign-up / key page</a>
   <input type="password" id="keyInput" placeholder="Paste API key" autocomplete="off" value="${esc(keys[id]||"")}">
   <div id="testOut">${p?`<div class="status ${p.status==="verified"?"good":"warn"}">${p.status==="verified"?"Verified & Ready":"Saved, not verified"} · claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>`:""}</div>
@@ -411,6 +417,7 @@ window.openClaim=function(id){
 
 async function testKey(){
   const o=byId(claimId),key=$("#keyInput").value.trim(),out=$("#testOut");
+  if(o.browserTest===false){lastTest="unreachable";out.innerHTML='<div class="status warn">'+esc(o.name)+' blocks browser key tests (no CORS), so this cannot verify here. Save as unverified — that does not mean the key is bad.</div>';return}
   if(key.length<8){out.innerHTML='<div class="status bad">That key looks too short. Copy the whole key and paste again.</div>';lastTest="rejected";return}
   out.innerHTML='<div class="status">Testing key…</div>';
   const url=o.baseURL.replace(/\/$/,"")+"/models";
