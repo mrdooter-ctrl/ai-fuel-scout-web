@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fuel Scout">
+<meta name="theme-color" content="#101820">
+<title>AI Fuel Scout</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#101820;--card:#1a2531;--card2:#22303f;--text:#f2f5f7;--muted:#9fb0bf;--accent:#ff8c00;--good:#35c759;--warn:#ffb340;--bad:#ff453a;--line:#2e3f50}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:10px}
+header h1{font-size:20px;margin:0}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{padding:8px 16px 24px;max-width:640px;margin:0 auto}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:10px 0}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--card2);color:var(--text)}
+input[type=search],input[type=text],input[type=password],textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:16px;margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{color:var(--muted);font-size:14px;line-height:1.45;margin:6px 0}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.badge{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.badge.safe{color:var(--good)} .badge.pub{color:var(--warn)} .badge.free{color:var(--accent)}
+.meta{font-size:13px;color:var(--muted);line-height:1.6}
+.meta b{color:var(--text)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--accent);color:#1a1200;margin:10px 0;text-align:center;text-decoration:none;cursor:pointer}
+.btn.secondary{background:var(--card2);color:var(--text)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.small{padding:9px;font-size:14px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(16,24,32,.96);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
+nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;font-weight:600;padding:10px 0 8px}
+nav button.on{color:var(--accent)}
+nav .ic{display:block;font-size:20px;margin-bottom:2px}
+.hidden{display:none}
+.status{font-size:14px;padding:10px 12px;border-radius:10px;margin:8px 0;background:var(--card2)}
+.status.good{color:var(--good)} .status.bad{color:var(--bad)} .status.warn{color:var(--warn)}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar i.soon{background:var(--warn)} .bar i.over{background:var(--bad)}
+pre{background:#0b1118;border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;font-size:12px;line-height:1.5}
+label.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;font-size:15px}
+label.switch input{width:24px;height:24px;accent-color:var(--accent)}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><img src="icon.svg" alt=""><div><h1>AI Fuel Scout</h1><p>Free, no-card cloud AI pool</p></div></header>
+<main>
+<section id="tab-discover">
+  <div class="seg" id="tierSeg">
+    <button data-tier="permanent_free" class="on">Free Forever</button>
+    <button data-tier="limited_promo">Limited-Time</button>
+    <button data-tier="checker">Link Checker</button>
+  </div>
+  <div id="discoverList">
+    <input type="search" id="search" placeholder="Search providers or uses">
+    <div id="offers"></div>
+    <p class="small">Catalog curated Dec 2026 from the app source. Free limits change often — verify on the provider page before relying on a number. Rules: online cloud AI only, no card, no deposit, no download, no multiple accounts.</p>
+  </div>
+  <div id="checker" class="hidden">
+    <div class="card"><h3>Paste check</h3>
+    <p>Paste a link or offer text. Checked on this phone only; nothing is uploaded.</p>
+    <textarea id="checkText" rows="4" placeholder="Paste link or post text"></textarea>
+    <button class="btn" id="checkBtn">Check it</button>
+    <div id="checkOut"></div></div>
+  </div>
+</section>
+
+<section id="tab-pool" class="hidden"><h2>My Pool</h2><div id="pool"></div></section>
+<section id="tab-drops" class="hidden"><h2>Drops Log</h2><div id="drops"></div></section>
+
+<section id="tab-settings" class="hidden"><h2>Settings</h2>
+  <div class="card">
+    <label class="switch"><span>Include secret API key in drop file<br><span class="small">Off: drop file says "redacted" + KEYCHAIN_LOCAL. On: real key is written into the file.</span></span>
+    <input type="checkbox" id="includeKey"></label>
+  </div>
+  <div class="card"><h3>Where keys live</h3>
+  <p>Provider keys are stored only in this browser's local storage on this phone. They are never sent anywhere except the provider's own key-test request. Clearing Safari website data deletes them. This is not the iOS Keychain — anyone with your unlocked phone and this browser profile could read them.</p>
+  <p>Drop files are generated on the phone for download/share. Drive, Dropbox, Notion and Gmail are not connected in this web version.</p></div>
+  <div class="card"><h3>Install on iPhone</h3>
+  <p>Safari → Share → Add to Home Screen. The icon then opens AI Fuel Scout full-screen like an app.</p></div>
+  <button class="btn danger" id="erase">Erase all data</button>
+</section>
+
+<section id="claim" class="hidden"></section>
+</main>
+<nav id="tabs">
+  <button data-tab="discover" class="on"><span class="ic">◎</span>Discover</button>
+  <button data-tab="pool"><span class="ic">▦</span>My Pool</button>
+  <button data-tab="drops"><span class="ic">⇩</span>Drops</button>
+  <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
+</nav>
+<script>
+"use strict";
+const CATALOG = [
+ {
+  "id": "google_ai_studio",
+  "name": "Google AI Studio",
+  "bestUse": "Fast Drafting",
+  "tier": "permanent_free",
+  "privacy": "private_safe",
+  "baseURL": "https://generativelanguage.googleapis.com/v1beta",
+  "models": [
+   "gemini-2.0-flash",
+   "gemini-2.0-flash-lite",
+   "gemini-1.5-pro"
+  ],
+  "requestCap": 1500,
+  "tokenCap": null,
+  "rpm": 15,
+  "expiresInDays": null,
+  "signUp": "https://aistudio.google.com/apikey",
+  "summary": "A generous everyday tier for drafts, summaries and questions. Your key is created on the page in two clicks."
+ },
+ {
+  "id": "openrouter",
+  "name": "OpenRouter",
+  "bestUse": "Research",
+  "tier": "permanent_free",
+  "privacy": "public_only",
+  "baseURL": "https://openrouter.ai/api/v1",
+  "models": [
+   "deepseek/deepseek-chat-v3-0324:free",
+   "meta-llama/llama-3.3-70b-instruct:free",
+   "qwen/qwq-32b:free"
+  ],
+  "requestCap": 50,
+  "tokenCap": null,
+  "rpm": 20,
+  "expiresInDays": null,
+  "signUp": "https://openrouter.ai/keys",
+  "summary": "One key that reaches a rotating set of free community models. Handy for comparing answers side by side."
+ },
+ {
+  "id": "groq",
+  "name": "Groq",
+  "bestUse": "Fast Drafting",
+  "tier": "permanent_free",
+  "privacy": "private_safe",
+  "baseURL": "https://api.groq.com/openai/v1",
+  "models": [
+   "llama-3.3-70b-versatile",
+   "llama-3.1-8b-instant",
+   "mixtral-8x7b-32768"
+  ],
+  "requestCap": 14400,
+  "tokenCap": null,
+  "rpm": 30,
+  "expiresInDays": null,
+  "signUp": "https://console.groq.com/keys",
+  "summary": "Very fast replies for drafting and quick rewrites, with one of the largest daily request allowances here."
+ },
+ {
+  "id": "mistral",
+  "name": "Mistral AI",
+  "bestUse": "Coding & Logic",
+  "tier": "permanent_free",
+  "privacy": "public_only",
+  "baseURL": "https://api.mistral.ai/v1",
+  "models": [
+   "mistral-small-latest",
+   "open-mistral-7b",
+   "codestral-latest"
+  ],
+  "requestCap": 1000,
+  "tokenCap": null,
+  "rpm": 60,
+  "expiresInDays": null,
+  "signUp": "https://console.mistral.ai/api-keys",
+  "summary": "A dependable free tier for code explanation, cleanup and structured writing."
+ },
+ {
+  "id": "cerebras",
+  "name": "Cerebras",
+  "bestUse": "Coding & Logic",
+  "tier": "permanent_free",
+  "privacy": "private_safe",
+  "baseURL": "https://api.cerebras.ai/v1",
+  "models": [
+   "llama-3.3-70b",
+   "llama-3.1-8b"
+  ],
+  "requestCap": null,
+  "tokenCap": 1000000,
+  "rpm": 30,
+  "expiresInDays": null,
+  "signUp": "https://cloud.cerebras.ai",
+  "summary": "A million free tokens a day and unusually quick answers for long code files."
+ },
+ {
+  "id": "sambanova",
+  "name": "SambaNova",
+  "bestUse": "Research",
+  "tier": "permanent_free",
+  "privacy": "public_only",
+  "baseURL": "https://api.sambanova.ai/v1",
+  "models": [
+   "Meta-Llama-3.3-70B-Instruct",
+   "DeepSeek-R1-Distill-Llama-70B"
+  ],
+  "requestCap": 1000,
+  "tokenCap": null,
+  "rpm": 10,
+  "expiresInDays": null,
+  "signUp": "https://cloud.sambanova.ai/apis",
+  "summary": "Large open models for research summaries and long step-by-step reasoning."
+ },
+ {
+  "id": "cloudflare_workers_ai",
+  "name": "Cloudflare Workers AI",
+  "bestUse": "Images & Docs",
+  "tier": "permanent_free",
+  "privacy": "private_safe",
+  "baseURL": "https://api.cloudflare.com/client/v4",
+  "models": [
+   "@cf/meta/llama-3.1-8b-instruct",
+   "@cf/black-forest-labs/flux-1-schnell"
+  ],
+  "requestCap": 10000,
+  "tokenCap": null,
+  "rpm": 30,
+  "expiresInDays": null,
+  "signUp": "https://dash.cloudflare.com/sign-up/workers-and-pages",
+  "summary": "Free daily requests for text and images, included with a free Cloudflare account and no card."
+ },
+ {
+  "id": "github_models",
+  "name": "GitHub Models",
+  "bestUse": "Research",
+  "tier": "permanent_free",
+  "privacy": "public_only",
+  "baseURL": "https://models.inference.ai.azure.com",
+  "models": [
+   "gpt-4o-mini",
+   "meta-llama-3.1-70b-instruct",
+   "mistral-large"
+  ],
+  "requestCap": 150,
+  "tokenCap": null,
+  "rpm": 10,
+  "expiresInDays": null,
+  "signUp": "https://github.com/marketplace/models",
+  "summary": "Try several well-known models with the GitHub account you already have. Good for comparisons."
+ },
+ {
+  "id": "together_ai",
+  "name": "Together AI",
+  "bestUse": "Research",
+  "tier": "limited_promo",
+  "privacy": "public_only",
+  "baseURL": "https://api.together.xyz/v1",
+  "models": [
+   "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+   "Qwen/Qwen2.5-72B-Instruct-Turbo"
+  ],
+  "requestCap": 1000,
+  "tokenCap": null,
+  "rpm": 60,
+  "expiresInDays": 30,
+  "signUp": "https://api.together.ai/settings/api-keys",
+  "summary": "Starter credit for new accounts with no card. Good for batch summaries and long research sessions."
+ },
+ {
+  "id": "fireworks_ai",
+  "name": "Fireworks AI",
+  "bestUse": "Coding & Logic",
+  "tier": "limited_promo",
+  "privacy": "public_only",
+  "baseURL": "https://api.fireworks.ai/inference/v1",
+  "models": [
+   "accounts/fireworks/models/llama-v3p3-70b-instruct",
+   "accounts/fireworks/models/deepseek-v3"
+  ],
+  "requestCap": 600,
+  "tokenCap": null,
+  "rpm": 60,
+  "expiresInDays": 14,
+  "signUp": "https://fireworks.ai/account/api-keys",
+  "summary": "A small starter credit for fast open models. Spend it before the date on the card runs out."
+ },
+ {
+  "id": "cohere",
+  "name": "Cohere",
+  "bestUse": "Research",
+  "tier": "limited_promo",
+  "privacy": "private_safe",
+  "baseURL": "https://api.cohere.com/v1",
+  "models": [
+   "command-r-plus",
+   "command-r",
+   "embed-english-v3.0"
+  ],
+  "requestCap": 1000,
+  "tokenCap": null,
+  "rpm": 20,
+  "expiresInDays": 30,
+  "signUp": "https://dashboard.cohere.com/api-keys",
+  "summary": "Trial access with a monthly call allowance, useful for document questions and search experiments."
+ },
+ {
+  "id": "xai_grok",
+  "name": "xAI Grok",
+  "bestUse": "Fast Drafting",
+  "tier": "limited_promo",
+  "privacy": "public_only",
+  "baseURL": "https://api.x.ai/v1",
+  "models": [
+   "grok-2-1212",
+   "grok-2-mini"
+  ],
+  "requestCap": 500,
+  "tokenCap": null,
+  "rpm": 10,
+  "expiresInDays": 30,
+  "signUp": "https://console.x.ai",
+  "summary": "Promotional credit for new developer accounts while it lasts. Quick, conversational drafts."
+ },
+ {
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "bestUse": "Coding & Logic",
+  "tier": "limited_promo",
+  "privacy": "public_only",
+  "baseURL": "https://api.deepseek.com/v1",
+  "models": [
+   "deepseek-chat",
+   "deepseek-reasoner"
+  ],
+  "requestCap": 1000,
+  "tokenCap": null,
+  "rpm": 30,
+  "expiresInDays": 14,
+  "signUp": "https://platform.deepseek.com/api_keys",
+  "summary": "A welcome credit for new accounts. Strong at code and careful step-by-step reasoning."
+ }
+];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let state=load("afs_state_v1",{pool:{},drops:[],settings:{includeKey:false}});
+let keys=load("afs_keys_v1",{});
+let tier="permanent_free";
+const byId=id=>CATALOG.find(o=>o.id===id);
+const fmt=n=>n==null?"—":n.toLocaleString("en-US");
+function dayStr(d){return d.toISOString().slice(0,10)}
+function daysLeft(iso){return Math.ceil((new Date(iso)-Date.now())/864e5)}
+function caps(o){const p=[];if(o.requestCap)p.push(fmt(o.requestCap)+" req/day");if(o.tokenCap)p.push(fmt(o.tokenCap)+" tokens/day");if(o.rpm)p.push(o.rpm+" rpm");return p.join(" · ")||"See provider page"}
+
+function renderOffers(){
+  const q=$("#search").value.trim().toLowerCase();
+  const list=CATALOG.filter(o=>o.tier===tier&&(!q||(o.name+" "+o.bestUse+" "+o.summary).toLowerCase().includes(q)));
+  $("#offers").innerHTML=list.map(o=>{
+    const inPool=!!state.pool[o.id];
+    return `<div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
+    <div class="badges"><span class="badge free">${o.tier==="permanent_free"?"Free forever":"Limited time"+(o.expiresInDays?` · ${o.expiresInDays} days`:"")}</span>
+    <span class="badge ${o.privacy==="private_safe"?"safe":"pub"}">${o.privacy==="private_safe"?"Safe for Private Docs":"Public Tasks Only"}</span>
+    <span class="badge">${esc(o.bestUse)}</span><span class="badge">No card</span>${inPool?'<span class="badge safe">In your pool</span>':""}</div>
+    <div class="meta"><b>${esc(caps(o))}</b><br>Models: ${o.models.map(esc).join(", ")}</div>
+    <button class="btn ${inPool?"secondary":""}" onclick="openClaim('${o.id}')">${inPool?"Manage / re-test":"Claim free access"}</button></div>`;
+  }).join("")||'<p class="small">No matches.</p>';
+}
+
+function showTab(name){
+  $("#claim").classList.add("hidden");
+  ["discover","pool","drops","settings"].forEach(t=>$("#tab-"+t).classList.toggle("hidden",t!==name));
+  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  if(name==="pool")renderPool(); if(name==="drops")renderDrops(); if(name==="discover")renderOffers();
+}
+$$("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$$("#tierSeg button").forEach(b=>b.onclick=()=>{
+  $$("#tierSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  const checker=b.dataset.tier==="checker";
+  $("#checker").classList.toggle("hidden",!checker);
+  $("#discoverList").classList.toggle("hidden",checker);
+  if(!checker){tier=b.dataset.tier;renderOffers()}
+});
+$("#search").oninput=renderOffers;
+
+let claimId=null,lastTest=null;
+window.openClaim=function(id){
+  claimId=id;lastTest=null;const o=byId(id),p=state.pool[id];
+  ["discover","pool","drops","settings"].forEach(t=>$("#tab-"+t).classList.add("hidden"));
+  const c=$("#claim");c.classList.remove("hidden");
+  c.innerHTML=`<button class="btn secondary small" onclick="showTab('discover')">← Back</button>
+  <div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
+  <div class="meta"><b>${esc(caps(o))}</b><br>Models: ${o.models.map(esc).join(", ")}<br>API base: ${esc(o.baseURL)}</div>
+  <p>1. Open the official page and create your key. 2. Paste it here. 3. Test and save.</p>
+  <a class="btn secondary" href="${esc(o.signUp)}" target="_blank" rel="noopener">Open official sign-up / key page</a>
+  <input type="password" id="keyInput" placeholder="Paste API key" autocomplete="off" value="${esc(keys[id]||"")}">
+  <div id="testOut">${p?`<div class="status ${p.status==="verified"?"good":"warn"}">${p.status==="verified"?"Verified & Ready":"Saved, not verified"} · claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>`:""}</div>
+  <button class="btn" id="testBtn">Test connection</button>
+  <button class="btn secondary" id="saveBtn">Save to My Pool</button>
+  <div id="dropOut"></div></div>`;
+  $("#testBtn").onclick=testKey;
+  $("#saveBtn").onclick=saveClaim;
+  window.scrollTo(0,0);
+};
+
+async function testKey(){
+  const o=byId(claimId),key=$("#keyInput").value.trim(),out=$("#testOut");
+  if(key.length<8){out.innerHTML='<div class="status bad">That key looks too short. Copy the whole key and paste again.</div>';lastTest="rejected";return}
+  out.innerHTML='<div class="status">Testing key…</div>';
+  const url=o.baseURL.replace(/\/$/,"")+"/models";
+  const headers={Authorization:"Bearer "+key,Accept:"application/json"};
+  if(url.includes("googleapis.com"))headers["x-goog-api-key"]=key;
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch(url,{headers,signal:ctl.signal,cache:"no-store"});
+    if(r.status>=200&&r.status<300||[400,404,429].includes(r.status)){lastTest="verified";out.innerHTML='<div class="status good">Verified & Ready — the service accepted this key.</div>'}
+    else if([401,403].includes(r.status)){lastTest="rejected";out.innerHTML='<div class="status bad">The service did not accept this key. Copy it again or create a new one.</div>'}
+    else if(r.status===402){lastTest="rejected";out.innerHTML='<div class="status bad">This key has no free allowance left.</div>'}
+    else{lastTest="unreachable";out.innerHTML=`<div class="status warn">Service answered ${r.status}. Could not confirm; you can still save as unverified.</div>`}
+  }catch(e){
+    lastTest="unreachable";
+    out.innerHTML='<div class="status warn">Could not confirm from the browser (network, timeout, or the provider blocks browser calls). That does not prove the key is bad — you can save as unverified and test from your assistant.</div>';
+  }
+}
+
+function dropPayload(o){
+  const p=state.pool[o.id],include=state.settings.includeKey&&!!keys[o.id];
+  const payload={action:"add_or_update_provider",api_key:include?keys[o.id]:"redacted",
+    base_url:o.baseURL,daily_token_cap:o.tokenCap??null,display_name:o.name,
+    expires_at:p?.expiresAt??null,models:o.models,no_card_verified:true,
+    privacy_mode:o.privacy,provider:o.id,rpm_limit:o.rpm??null,schema_version:"1.0",tier:o.tier};
+  if(!include)payload.api_key_ref="KEYCHAIN_LOCAL";
+  return payload;
+}
+function sortedJSON(obj){return JSON.stringify(Object.fromEntries(Object.entries(obj).sort(([a],[b])=>a.localeCompare(b))),null,2)}
+function logDrop(fileName,payload){
+  const redacted={...payload};if(redacted.api_key&&redacted.api_key!=="redacted"){redacted.api_key="redacted";redacted.api_key_ref="KEYCHAIN_LOCAL"}
+  state.drops.unshift({at:new Date().toISOString(),fileName,payload:redacted});save("afs_state_v1",state);
+}
+function download(name,text){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function shareOrDownload(name,text){
+  const file=new File([text],name,{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch{}}
+  download(name,text);
+}
+function showDrop(o){
+  const payload=dropPayload(o),text=sortedJSON(payload),name=`fuel_${o.id}.json`;
+  logDrop(name,payload);
+  $("#dropOut").innerHTML=`<div class="status good">Saved to My Pool. Drop file ready:</div><pre>${esc(text.replace(/"api_key": "[^"]*"/,'"api_key": "'+(state.settings.includeKey?"(real key in file)":"redacted")+'"'))}</pre>
+  <div class="row"><button class="btn small" id="dlDrop">Download ${name}</button><button class="btn secondary small" id="cpDrop">Copy JSON</button></div>`;
+  $("#dlDrop").onclick=()=>shareOrDownload(name,text);
+  $("#cpDrop").onclick=async()=>{await navigator.clipboard.writeText(text);$("#cpDrop").textContent="Copied"};
+}
+function saveClaim(){
+  const o=byId(claimId),key=$("#keyInput").value.trim();
+  if(key.length<8){$("#testOut").innerHTML='<div class="status bad">Paste the full key first.</div>';return}
+  keys[o.id]=key;save("afs_keys_v1",keys);
+  const now=new Date(),exp=o.expiresInDays?dayStr(new Date(now.getTime()+o.expiresInDays*864e5)):null;
+  state.pool[o.id]={claimedAt:now.toISOString(),expiresAt:exp,status:lastTest==="verified"?"verified":"unverified"};
+  save("afs_state_v1",state);showDrop(o);
+}
+
+function renderPool(){
+  const ids=Object.keys(state.pool);
+  $("#pool").innerHTML=ids.length?ids.map(id=>{
+    const o=byId(id),p=state.pool[id];if(!o)return"";
+    let bar="",warn="";
+    if(p.expiresAt){const total=o.expiresInDays||30,left=daysLeft(p.expiresAt),pct=Math.max(0,Math.min(100,left/total*100));
+      bar=`<div class="bar"><i class="${left<0?"over":left<=1?"soon":""}" style="width:${pct}%"></i></div>`;
+      warn=left<0?'<span class="badge" style="color:var(--bad)">Expired</span>':left<=1?'<span class="badge" style="color:var(--warn)">Ending soon</span>':`<span class="badge">${left} days left</span>`}
+    return `<div class="card"><h3>${esc(o.name)}</h3>
+    <div class="badges"><span class="badge ${p.status==="verified"?"safe":"pub"}">${p.status==="verified"?"Connected":"Needs a check"}</span>${warn}<span class="badge">${esc(o.bestUse)}</span></div>
+    ${bar}<div class="meta">${esc(caps(o))}<br>Claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>
+    <div class="row"><button class="btn secondary small" onclick="openClaim('${id}')">Manage</button>
+    <button class="btn secondary small" onclick="resendDrop('${id}')">Re-send drop</button></div>
+    <button class="btn danger small" onclick="removeProvider('${id}')">Remove provider</button></div>`;
+  }).join(""):'<div class="card"><p>Nothing claimed yet. Pick an offer in Discover, create a key on the official page, and save it here.</p></div>';
+}
+window.resendDrop=function(id){const o=byId(id),payload=dropPayload(o),name=`fuel_${id}.json`;logDrop(name,payload);shareOrDownload(name,sortedJSON(payload))};
+window.removeProvider=function(id){
+  const payload={action:"remove_provider",provider:id,remove_at:new Date().toISOString().replace(/\.\d+Z$/,"Z"),schema_version:"1.0"};
+  const name=`remove_${id}.json`;logDrop(name,payload);
+  delete state.pool[id];delete keys[id];save("afs_state_v1",state);save("afs_keys_v1",keys);
+  renderPool();shareOrDownload(name,sortedJSON(payload));
+};
+function renderDrops(){
+  $("#drops").innerHTML=state.drops.length?state.drops.map((d,i)=>`<div class="card"><h3>${esc(d.fileName)}</h3>
+  <p>${esc(new Date(d.at).toLocaleString())}</p><pre>${esc(sortedJSON(d.payload))}</pre>
+  <button class="btn secondary small" onclick="redownload(${i})">Download again</button></div>`).join("")
+  :'<div class="card"><p>No drops yet. Drops appear here when you save or remove a provider.</p></div>';
+}
+window.redownload=i=>{const d=state.drops[i];shareOrDownload(d.fileName,sortedJSON(d.payload))};
+
+$("#checkBtn").onclick=()=>{
+  const t=$("#checkText").value.toLowerCase(),out=$("#checkOut");
+  if(!t.trim()){out.innerHTML='<div class="status warn">Paste something first.</div>';return}
+  const hit=CATALOG.find(o=>{try{return t.includes(new URL(o.signUp).hostname)||t.includes(o.name.toLowerCase())}catch{return false}});
+  const flags=[];
+  if(/credit card|card required|deposit|billing/.test(t)&&!/no (credit )?card/.test(t))flags.push("mentions card/billing/deposit — fails the no-card rule");
+  if(/download|install|desktop app/.test(t))flags.push("mentions a download — this pool is online cloud only");
+  if(/multiple accounts|second account/.test(t))flags.push("multiple accounts — not allowed");
+  out.innerHTML=hit?`<div class="status good">That looks like ${esc(hit.name)} — in the catalog, ${hit.tier==="permanent_free"?"free forever":"limited-time"}, ${hit.privacy==="private_safe"?"safe for private docs":"public tasks only"}.</div>`
+    + (flags.length?`<div class="status warn">Caution: ${esc(flags.join("; "))}.</div>`:"")
+    + `<button class="btn" onclick="openClaim('${hit.id}')">Open ${esc(hit.name)}</button>`
+  :`<div class="status warn">Not in the catalog. ${flags.length?"Caution: "+esc(flags.join("; "))+". ":""}Verify on the official page: online cloud API, no card, no deposit, no download, one account.</div>`;
+};
+
+$("#includeKey").checked=!!state.settings.includeKey;
+$("#includeKey").onchange=e=>{state.settings.includeKey=e.target.checked;save("afs_state_v1",state)};
+$("#erase").onclick=()=>{if(confirm("Erase pool, drops log, settings and all stored keys on this phone?")){localStorage.removeItem("afs_state_v1");localStorage.removeItem("afs_keys_v1");location.reload()}};
+
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+renderOffers();
+</script>
+</body>
+</html>

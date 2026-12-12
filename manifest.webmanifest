@@ -1,0 +1,25 @@
+{
+ "background_color": "#101820",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  },
+  {
+   "sizes": "192x192",
+   "src": "icon-192.png",
+   "type": "image/png"
+  },
+  {
+   "sizes": "512x512",
+   "src": "icon-512.png",
+   "type": "image/png"
+  }
+ ],
+ "name": "AI Fuel Scout",
+ "short_name": "Fuel Scout",
+ "start_url": ".",
+ "theme_color": "#101820"
+}
