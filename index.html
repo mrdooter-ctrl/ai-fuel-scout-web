@@ -402,13 +402,13 @@ window.openClaim=function(id){
   c.innerHTML=`<button class="btn secondary small" onclick="showTab('discover')">← Back</button>
   <div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
   <div class="meta"><b>${esc(caps(o))}</b><br>Models: ${o.models.map(esc).join(", ")}<br>API base: ${esc(o.baseURL)}</div>
-  <p>1. Open the official page and create your key. 2. Paste it here. 3. Test and save.</p>
-  ${o.browserTest===false?'<div class="status warn">This provider blocks browser key tests, so Test cannot verify here even with a good key. Save as unverified; verification happens when your assistant first uses the drop file.</div>':""}
+  <p>1. Open the official page and create your key. 2. Paste it here. 3. ${o.browserTest===false?"Save as unverified.":"Test and save."}</p>
+  ${o.browserTest===false?'<div class="status warn">Browser verification is unavailable for this provider, even with a good key. This is not a failed key test. Save as unverified; verification happens when your assistant first uses the drop file.</div>':""}
   <a class="btn secondary" href="${esc(o.signUp)}" target="_blank" rel="noopener">Open official sign-up / key page</a>
   <input type="password" id="keyInput" placeholder="Paste API key" autocomplete="off" value="${esc(keys[id]||"")}">
-  <div id="testOut">${p?`<div class="status ${p.status==="verified"?"good":"warn"}">${p.status==="verified"?"Verified & Ready":"Saved, not verified"} · claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>`:""}</div>
-  <button class="btn" id="testBtn">Test connection</button>
-  <button class="btn secondary" id="saveBtn">Save to My Pool</button>
+  <div id="testOut">${p?`<div class="status ${p.status==="verified"?"good":"warn"}">${p.status==="verified"?"Verified & Ready":o.browserTest===false?"Saved — verification pending first server-side use":"Saved, not verified"} · claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>`:""}</div>
+  ${o.browserTest===false?'<button class="btn" id="testBtn" disabled>Browser test unavailable</button>':'<button class="btn" id="testBtn">Test connection</button>'}
+  <button class="btn secondary" id="saveBtn">${o.browserTest===false?"Save as unverified":"Save to My Pool"}</button>
   <div id="dropOut"></div></div>`;
   $("#testBtn").onclick=testKey;
   $("#saveBtn").onclick=saveClaim;
@@ -484,7 +484,7 @@ function renderPool(){
       bar=`<div class="bar"><i class="${left<0?"over":left<=1?"soon":""}" style="width:${pct}%"></i></div>`;
       warn=left<0?'<span class="badge" style="color:var(--bad)">Expired</span>':left<=1?'<span class="badge" style="color:var(--warn)">Ending soon</span>':`<span class="badge">${left} days left</span>`}
     return `<div class="card"><h3>${esc(o.name)}</h3>
-    <div class="badges"><span class="badge ${p.status==="verified"?"safe":"pub"}">${p.status==="verified"?"Connected":"Needs a check"}</span>${warn}<span class="badge">${esc(o.bestUse)}</span></div>
+    <div class="badges"><span class="badge ${p.status==="verified"?"safe":"pub"}">${p.status==="verified"?"Connected":o.browserTest===false?"Verification pending":"Needs a check"}</span>${warn}<span class="badge">${esc(o.bestUse)}</span></div>
     ${bar}<div class="meta">${esc(caps(o))}<br>Claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>
     <div class="row"><button class="btn secondary small" onclick="openClaim('${id}')">Manage</button>
     <button class="btn secondary small" onclick="resendDrop('${id}')">Re-send drop</button></div>

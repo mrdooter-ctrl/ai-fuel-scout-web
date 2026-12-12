@@ -1,4 +1,4 @@
-const CACHE = "ai-fuel-scout-v1";
+const CACHE = "ai-fuel-scout-v2";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -8,5 +8,15 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  const isPage = e.request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
+  if (isPage) {
+    e.respondWith(fetch(e.request).then(response => {
+      const copy = response.clone();
+      caches.open(CACHE).then(c => c.put("index.html", copy));
+      return response;
+    }).catch(() => caches.match("index.html")));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });
