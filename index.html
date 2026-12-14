@@ -417,7 +417,6 @@ window.openClaim=function(id){
 
 async function testKey(){
   const o=byId(claimId),key=$("#keyInput").value.trim(),out=$("#testOut");
-  if(o.browserTest===false){lastTest="unreachable";out.innerHTML='<div class="status warn">'+esc(o.name)+' blocks browser key tests (no CORS), so this cannot verify here. Save as unverified — that does not mean the key is bad.</div>';return}
   if(key.length<8){out.innerHTML='<div class="status bad">That key looks too short. Copy the whole key and paste again.</div>';lastTest="rejected";return}
   out.innerHTML='<div class="status">Testing key…</div>';
   const url=o.baseURL.replace(/\/$/,"")+"/models";
@@ -431,8 +430,36 @@ async function testKey(){
     else if(r.status===402){lastTest="rejected";out.innerHTML='<div class="status bad">This key has no free allowance left.</div>'}
     else{lastTest="unreachable";out.innerHTML=`<div class="status warn">Service answered ${r.status}. Could not confirm; you can still save as unverified.</div>`}
   }catch(e){
+    if(o.browserTest===false){
+      try{
+        await fetch(url,{mode:"no-cors",cache:"no-store"});
+        lastTest="unreachable";
+        out.innerHTML='<div class="status warn">Endpoint is reachable, but '+esc(o.name)+' blocks browser CORS headers. Save as unverified; your assistant will verify the key on first use.</div>';
+        return;
+      }catch{}
+    }
     lastTest="unreachable";
     out.innerHTML='<div class="status warn">Could not confirm from the browser (network, timeout, or the provider blocks browser calls). That does not prove the key is bad — you can save as unverified and test from your assistant.</div>';
+  }
+}
+
+async function refreshLiveFreeModels(){
+  const st=$("#liveStatus");
+  if(st)st.textContent="Fetching live :free models from OpenRouter…";
+  try{
+    const r=await fetch("https://openrouter.ai/api/v1/models",{cache:"no-store"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    const free=(j.data||[]).filter(m=>String(m.id||"").endsWith(":free")).map(m=>m.id);
+    const or=byId("openrouter");
+    if(or&&free.length){
+      or.models=free.slice(0,12);
+      or.summary=`Live: ${free.length} :free models available right now (no card required).`;
+    }
+    if(st)st.textContent=`Live sync OK: ${free.length} :free models loaded.`;
+    if(typeof render==="function")render();
+  }catch(e){
+    if(st)st.textContent="Live sync unavailable offline; using built-in catalog.";
   }
 }
 
