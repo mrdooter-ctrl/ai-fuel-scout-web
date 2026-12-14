@@ -65,7 +65,11 @@ a{color:var(--accent)}
     <button data-tier="checker">Link Checker</button>
   </div>
   <div id="discoverList">
-    <input type="search" id="search" placeholder="Search providers or uses">
+    <input type="search" id="search" placeholder="Search providers, models, or uses">
+    <div class="row" style="align-items:center;margin-bottom:8px;">
+      <button class="btn secondary small" id="refreshLiveBtn" style="margin-top:0;">Refresh live models</button>
+      <span id="liveStatus" class="small"></span>
+    </div>
     <div id="offers"></div>
     <p class="small">Catalog curated Dec 2026 from the app source. Free limits change often — verify on the provider page before relying on a number. Rules: online cloud AI only, no card, no deposit, no download, no multiple accounts.</p>
   </div>
@@ -85,6 +89,9 @@ a{color:var(--accent)}
   <div class="card">
     <label class="switch"><span>Include secret API key in drop file<br><span class="small">Off: drop file says "redacted" + KEYCHAIN_LOCAL. On: real key is written into the file.</span></span>
     <input type="checkbox" id="includeKey"></label>
+    <hr style="border:0;border-top:1px solid var(--border);margin:10px 0;">
+    <label class="switch"><span>Hide claimed providers in Discover<br><span class="small">On: hides providers already saved in My Pool on this browser (still visible to other users).</span></span>
+    <input type="checkbox" id="hideClaimed"></label>
   </div>
   <div class="card"><h3>Where keys live</h3>
   <p>Provider keys are stored only in this browser's local storage on this phone. They are never sent anywhere except the provider's own key-test request. Clearing Safari website data deletes them. This is not the iOS Keychain — anyone with your unlocked phone and this browser profile could read them.</p>
@@ -355,7 +362,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let state=load("afs_state_v1",{pool:{},drops:[],settings:{includeKey:false}});
+let state=load("afs_state_v1",{pool:{},drops:[],settings:{includeKey:false,hideClaimed:true}});
+if(state.settings.hideClaimed===undefined)state.settings.hideClaimed=true;
 let keys=load("afs_keys_v1",{});
 let tier="permanent_free";
 const byId=id=>CATALOG.find(o=>o.id===id);
@@ -366,7 +374,8 @@ function caps(o){const p=[];if(o.requestCap)p.push(fmt(o.requestCap)+" req/day")
 
 function renderOffers(){
   const q=$("#search").value.trim().toLowerCase();
-  const list=CATALOG.filter(o=>o.tier===tier&&(!q||(o.name+" "+o.bestUse+" "+o.summary).toLowerCase().includes(q)));
+  const hideClaimed=state.settings.hideClaimed!==false;
+  const list=CATALOG.filter(o=>o.tier===tier&&(!hideClaimed||!state.pool[o.id])&&(!q||(o.name+" "+o.bestUse+" "+o.summary+" "+o.models.join(" ")).toLowerCase().includes(q)));
   $("#offers").innerHTML=list.map(o=>{
     const inPool=!!state.pool[o.id];
     return `<div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
@@ -402,12 +411,12 @@ window.openClaim=function(id){
   c.innerHTML=`<button class="btn secondary small" onclick="showTab('discover')">← Back</button>
   <div class="card"><h3>${esc(o.name)}</h3><p>${esc(o.summary)}</p>
   <div class="meta"><b>${esc(caps(o))}</b><br>Models: ${o.models.map(esc).join(", ")}<br>API base: ${esc(o.baseURL)}</div>
-  <p>1. Open the official page and create your key. 2. Paste it here. 3. ${o.browserTest===false?"Save as unverified.":"Test and save."}</p>
-  ${o.browserTest===false?'<div class="status warn">Browser verification is unavailable for this provider, even with a good key. This is not a failed key test. Save as unverified; verification happens when your assistant first uses the drop file.</div>':""}
+  <p>1. Open the official page and create your key. 2. Paste it here. 3. Test and save.</p>
+  ${o.browserTest===false?'<div class="status warn">This provider may block direct browser CORS checks; clicking Test connection will verify endpoint reachability and fall back cleanly to Save as unverified.</div>':""}
   <a class="btn secondary" href="${esc(o.signUp)}" target="_blank" rel="noopener">Open official sign-up / key page</a>
   <input type="password" id="keyInput" placeholder="Paste API key" autocomplete="off" value="${esc(keys[id]||"")}">
   <div id="testOut">${p?`<div class="status ${p.status==="verified"?"good":"warn"}">${p.status==="verified"?"Verified & Ready":o.browserTest===false?"Saved — verification pending first server-side use":"Saved, not verified"} · claimed ${esc(p.claimedAt.slice(0,10))}${p.expiresAt?" · expires "+esc(p.expiresAt):""}</div>`:""}</div>
-  ${o.browserTest===false?'<button class="btn" id="testBtn" disabled>Browser test unavailable</button>':'<button class="btn" id="testBtn">Test connection</button>'}
+  <button class="btn" id="testBtn">Test connection</button>
   <button class="btn secondary" id="saveBtn">${o.browserTest===false?"Save as unverified":"Save to My Pool"}</button>
   <div id="dropOut"></div></div>`;
   $("#testBtn").onclick=testKey;
@@ -457,7 +466,7 @@ async function refreshLiveFreeModels(){
       or.summary=`Live: ${free.length} :free models available right now (no card required).`;
     }
     if(st)st.textContent=`Live sync OK: ${free.length} :free models loaded.`;
-    if(typeof render==="function")render();
+    renderOffers();
   }catch(e){
     if(st)st.textContent="Live sync unavailable offline; using built-in catalog.";
   }
@@ -549,10 +558,14 @@ $("#checkBtn").onclick=()=>{
 
 $("#includeKey").checked=!!state.settings.includeKey;
 $("#includeKey").onchange=e=>{state.settings.includeKey=e.target.checked;save("afs_state_v1",state)};
+$("#hideClaimed").checked=state.settings.hideClaimed!==false;
+$("#hideClaimed").onchange=e=>{state.settings.hideClaimed=e.target.checked;save("afs_state_v1",state);renderOffers()};
+$("#refreshLiveBtn").onclick=refreshLiveFreeModels;
 $("#erase").onclick=()=>{if(confirm("Erase pool, drops log, settings and all stored keys on this phone?")){localStorage.removeItem("afs_state_v1");localStorage.removeItem("afs_keys_v1");location.reload()}};
 
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 renderOffers();
+refreshLiveFreeModels();
 </script>
 </body>
 </html>
